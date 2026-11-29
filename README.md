@@ -1,29 +1,48 @@
-# 🛡️ SOC-Sentinel
+# SOC-Sentinel: Offline Log Analysis Demo
 
-![Python](https://img.shields.io/badge/Python-3.8%2B-blue?style=flat-square&logo=python)
-![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
-![Security](https://img.shields.io/badge/Focus-SOC%20%2F%20Blue%20Team-red?style=flat-square)
+SOC-Sentinel is a small, standard-library Python demonstration that parses
+sample log strings, applies fixed regular-expression rules, compares against
+hard-coded demonstration indicators, and prints suggested next steps.
 
-**AI-Powered Security Operations Center – Real-time threat detection, log analysis & incident response automation.**
+It is **not** an AI system, live SIEM, threat-intelligence feed, real-time
+monitor, or automated incident-response tool. The indicators and logs are
+synthetic; a match is not evidence that an address or domain is malicious.
+Detection rules are illustrative and can produce false positives and false
+negatives.
 
----
+## Requirements
 
-## 🎯 Overview
-**SOC-Sentinel** is an advanced security monitoring and log analysis tool designed to assist Blue Teams and Security Analysts. It ingests system and security logs, applies intelligent detection mechanisms and machine learning concepts to spot anomalies, and alerts administrators of potential cyber threats in real-time.
+- Python 3.8+
+- No third-party dependencies
 
----
+## Run on Windows
 
-## ✨ Key Features
-- **Real-time Threat Detection:** Monitors incoming logs continuously for suspicious patterns and indicators of compromise (IoCs).
-- **Log Analysis & Parsing:** Automatically parses raw log files to extract critical forensic data (IP addresses, timestamps, failed logins).
-- **Automated Incident Response:** Flags anomalies such as brute-force attacks, unauthorized access attempts, and abnormal traffic behavior.
-- **Structured Reporting:** Generates clean and readable incident summaries and reports.
+From this repository directory:
 
----
+```powershell
+python -X utf8 sentinel.py
+```
 
-## ⚙️ Installation
+The command analyzes only the `DEMO_LOGS` constant in `sentinel.py`. It does
+not read external files, make network requests, block addresses, or execute the
+printed response suggestions.
 
-1. **Clone the repository:**
-   ```bash
-   git clone [https://github.com/houssainjacoum91-hue/SOC-Sentinel.git](https://github.com/houssainjacoum91-hue/SOC-Sentinel.git)
-   cd SOC-Sentinel
+The demonstration indicators use the documentation-only IPv4 ranges and the
+reserved `.example` domain suffix.
+
+## Tests
+
+Run the standard-library tests with:
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+The tests cover valid and invalid IPv4 parsing, exact indicator matching, and
+the recommendation-only output.
+
+## Safe scope
+
+Do not treat this demo as an operational security control or feed it
+confidential production logs. It has no authenticated inputs, external threat
+intelligence, persistence, alert transport, or response integration.
