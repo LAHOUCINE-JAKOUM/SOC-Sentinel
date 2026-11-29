@@ -1,38 +1,35 @@
 # ============================================================
-# SOC-Sentinel — AI-Powered Security Operations Center
+# SOC-Sentinel — Offline Log Analysis Demo
 # Author: LAHOUCINE JAKOUM
 # GitHub: github.com/houssainjacoum91-hue
 # ============================================================
 
-import re
-import json
+import ipaddress
 import math
+import re
 from collections import Counter, defaultdict
-from datetime import datetime
+from datetime import datetime, timezone
 
 BANNER = """
 ╔══════════════════════════════════════════════════════════╗
-║        SOC-SENTINEL — AI Security Operations Center      ║
+║        SOC-SENTINEL — Offline Log Analysis Demo          ║
 ║        Author: LAHOUCINE JAKOUM  |  Morocco 🇲🇦           ║
 ║        github.com/houssainjacoum91-hue                   ║
 ╚══════════════════════════════════════════════════════════╝
 """
 
-# ─────────────────────────────────────────
-# 1. THREAT INTELLIGENCE DATABASE
-# ─────────────────────────────────────────
+# Static demonstration indicators only; no reputation service is queried.
 
-THREAT_DB = {
-    "malicious_ips": [
-        "192.168.1.666", "10.0.0.999", "172.16.0.666",
-        "185.220.101.45", "45.142.212.100", "91.108.4.0",
+DEMO_INDICATORS = {
+    "ips": [
+        "203.0.113.45", "198.51.100.10", "192.0.2.66",
     ],
     "ransomware_signatures": [
         "wannacry", "lockbit", "ryuk", "conti", "revil", "blackcat"
     ],
     "c2_domains": [
-        "malware-c2.net", "botnet-master.ru", "evil-payload.xyz",
-        "data-exfil.cn", "ransomware-host.io"
+        "malware-c2.example", "botnet-master.example", "evil-payload.example",
+        "data-exfil.example", "ransomware-host.example"
     ],
     "attack_patterns": {
         "sql_injection"    : r"(union|select|insert|drop|delete|exec|sleep|benchmark)",
@@ -45,18 +42,26 @@ THREAT_DB = {
     }
 }
 
-# ─────────────────────────────────────────
-# 2. LOG PARSER
-# ─────────────────────────────────────────
+IPV4_PATTERN = re.compile(r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])")
+
 
 def parse_log(raw_log: str) -> dict:
+    ips = []
+    for candidate in IPV4_PATTERN.findall(raw_log):
+        try:
+            address = str(ipaddress.IPv4Address(candidate))
+        except ipaddress.AddressValueError:
+            continue
+        if address not in ips:
+            ips.append(address)
     return {
-        "timestamp" : datetime.utcnow().isoformat() + "Z",
+        "timestamp" : datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
         "raw"       : raw_log,
         "length"    : len(raw_log),
         "entropy"   : _entropy(raw_log),
-        "has_ip"    : bool(re.search(r'\d{1,3}(\.\d{1,3}){3}', raw_log)),
-        "ip"        : (re.findall(r'\d{1,3}(\.\d{1,3}){3}', raw_log) or [""])[0],
+        "has_ip"    : bool(ips),
+        "ip"        : ips[0] if ips else "",
+        "ips"       : ips,
     }
 
 def _entropy(s: str) -> float:
@@ -65,16 +70,12 @@ def _entropy(s: str) -> float:
     total  = len(s)
     return round(-sum((c/total)*math.log2(c/total) for c in counts.values()), 3)
 
-# ─────────────────────────────────────────
-# 3. AI THREAT DETECTION ENGINE
-# ─────────────────────────────────────────
-
 def detect_threats(log: dict) -> list:
     alerts = []
     raw    = log["raw"].lower()
 
     # Pattern matching
-    for attack, pattern in THREAT_DB["attack_patterns"].items():
+    for attack, pattern in DEMO_INDICATORS["attack_patterns"].items():
         if re.search(pattern, raw, re.I):
             alerts.append({
                 "type"    : attack.replace("_", " ").title(),
@@ -83,30 +84,30 @@ def detect_threats(log: dict) -> list:
             })
 
     # IP reputation check
-    for ip in THREAT_DB["malicious_ips"]:
-        if ip in raw:
+    for ip in log.get("ips", []):
+        if ip in DEMO_INDICATORS["ips"]:
             alerts.append({
-                "type"    : "Malicious IP",
+                "type"    : "Demo Indicator Match",
                 "severity": "CRITICAL",
-                "detail"  : f"Known malicious IP detected: {ip}",
+                "detail"  : f"Configured demonstration indicator matched: {ip}",
             })
 
     # Ransomware signatures
-    for sig in THREAT_DB["ransomware_signatures"]:
+    for sig in DEMO_INDICATORS["ransomware_signatures"]:
         if sig in raw:
             alerts.append({
-                "type"    : "Ransomware Signature",
+                "type"    : "Demo Signature Match",
                 "severity": "CRITICAL",
-                "detail"  : f"Ransomware signature: {sig}",
+                "detail"  : f"Configured demonstration signature matched: {sig}",
             })
 
     # C2 domain check
-    for domain in THREAT_DB["c2_domains"]:
+    for domain in DEMO_INDICATORS["c2_domains"]:
         if domain in raw:
             alerts.append({
-                "type"    : "C2 Communication",
+                "type"    : "Demo Domain Indicator",
                 "severity": "CRITICAL",
-                "detail"  : f"C2 domain detected: {domain}",
+                "detail"  : f"Configured demonstration domain matched: {domain}",
             })
 
     # Entropy-based obfuscation detection
@@ -128,9 +129,7 @@ def _severity(attack_type: str) -> str:
     if attack_type in medium:   return "MEDIUM"
     return "LOW"
 
-# ─────────────────────────────────────────
-# 4. INCIDENT RESPONSE ENGINE
-# ─────────────────────────────────────────
+# Static recommendation text only; no response action is executed.
 
 RESPONSE_PLAYBOOK = {
     "CRITICAL": [
@@ -157,7 +156,7 @@ RESPONSE_PLAYBOOK = {
     ],
 }
 
-def auto_respond(alerts: list) -> dict:
+def recommend_response(alerts: list) -> dict:
     if not alerts:
         return {"status": "CLEAN", "actions": ["✅ No threats detected"]}
 
@@ -168,10 +167,6 @@ def auto_respond(alerts: list) -> dict:
         "trigger" : max_severity["type"],
         "actions" : actions,
     }
-
-# ─────────────────────────────────────────
-# 5. SOC DASHBOARD
-# ─────────────────────────────────────────
 
 SEVERITY_ICON = {"CRITICAL":"🔴","HIGH":"🟠","MEDIUM":"🟡","LOW":"🟢","CLEAN":"✅"}
 
@@ -187,8 +182,8 @@ def run_soc(logs: list):
     for i, raw_log in enumerate(logs, 1):
         log     = parse_log(raw_log)
         alerts  = detect_threats(log)
-        response= auto_respond(alerts)
-        status  = response["status"]
+        recommendation = recommend_response(alerts)
+        status  = recommendation["status"]
         icon    = SEVERITY_ICON.get(status, "⚪")
 
         print(f"  [{i:02d}] {icon} [{status}]")
@@ -198,14 +193,17 @@ def run_soc(logs: list):
             for alert in alerts:
                 sev_icon = SEVERITY_ICON.get(alert["severity"],"⚪")
                 print(f"       {sev_icon} {alert['type']}: {alert['detail']}")
-            print(f"       ⚡ Response: {response['actions'][0]}")
+            print(f"       ⚡ Suggested next step: {recommendation['actions'][0]}")
             stats[status] += 1
             total_alerts  += len(alerts)
         print()
 
     # Summary
     print(f"  {'═'*56}")
-    print(f"  📊 SOC SUMMARY REPORT — {datetime.utcnow().strftime('%Y-%m-%d %H:%M')} UTC")
+    print(
+        "  📊 SOC SUMMARY REPORT — "
+        f"{datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M')} UTC"
+    )
     print(f"  {'─'*56}")
     print(f"  Total logs analyzed : {len(logs)}")
     print(f"  Total alerts        : {total_alerts}")
@@ -213,21 +211,17 @@ def run_soc(logs: list):
           f"🟡 MEDIUM : {stats['MEDIUM']}  🟢 LOW : {stats['LOW']}")
     print(f"  {'═'*56}\n")
 
-# ─────────────────────────────────────────
-# 6. DEMO LOGS
-# ─────────────────────────────────────────
-
 DEMO_LOGS = [
     "GET /search?q=normal+query HTTP/1.1 200 Mozilla/5.0",
     "POST /login user=admin&pass=root HTTP/1.1 401",
     "GET /page?id=1 UNION SELECT username,password FROM users-- HTTP/1.1",
     "GET /file?path=../../etc/passwd HTTP/1.1 403",
-    "Connection to malware-c2.net:4444 established from 10.0.1.55",
+    "Connection to malware-c2.example:4444 established from 203.0.113.45",
     "Process created: powershell.exe -enc base64encodedpayload==",
     "Ransomware signature detected: lockbit encryption started",
     "POST /comment msg=<script>alert(document.cookie)</script>",
-    "PING sweep from 185.220.101.45 — 254 hosts scanned via nmap",
-    "SSH login success: root@192.168.1.10 from 91.108.4.0",
+    "PING sweep from 198.51.100.10 — 254 hosts scanned via nmap",
+    "SSH login success: root@192.0.2.10 from 192.0.2.66",
 ]
 
 if __name__ == "__main__":
