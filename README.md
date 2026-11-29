@@ -30,6 +30,8 @@ printed response suggestions.
 The demonstration indicators use the documentation-only IPv4 ranges and the
 reserved `.example` domain suffix.
 
+![Real SOC-Sentinel terminal output](assets/soc-sentinel-terminal.svg)
+
 ## Tests
 
 Run the standard-library tests with:
